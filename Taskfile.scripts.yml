@@ -145,6 +145,7 @@ tasks:
           before_file=".tmp/alpine-update-before"
           cp "$file" "$before_file"
           perl -0pi -e 's/alpine:\d+\.\d+\.\d+/alpine:'"$latest_alpine"'/g' "$file"
+          perl -0pi -e 's#/alpine/v\d+\.\d+/#/alpine/v'"${latest_alpine%.*}"'/#g' "$file"
           if printf '%s\n' "$file" | grep -Eq '^tests/.*\.ya?ml$'; then
             perl -0pi -e 's/expectedOutput:\s*\[VERSION_ID=\d+(?:\\?\.\d+){2}\]/expectedOutput: [VERSION_ID='"$escaped_alpine"']/g' "$file"
           fi

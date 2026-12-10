@@ -58,7 +58,7 @@ RUN targetarch="${TARGETARCH:-}"; \
 
 SHELL ["/bin/ash", "-euxo", "pipefail", "-c"]
 # hadolint ignore=DL3018
-RUN sed -i 's#/alpine/v3\.23/#/alpine/v3.24/#g' /etc/apk/repositories; \
+RUN sed -i -E 's#/alpine/v[0-9]+\.[0-9]+/#/alpine/v3.25/#g' /etc/apk/repositories; \
   apk upgrade --no-cache --available; \
   xargs -r apk add --no-cache < /tmp/alpine-packages.txt; \
   if [ "${SLIM}" = "no" ]; then \
