@@ -4,7 +4,7 @@ commandTests:
   - name: Alpine version
     command: cat
     args: [/etc/os-release]
-    expectedOutput: [VERSION_ID=3\.24\.4]
+    expectedOutput: [VERSION_ID=3\.25\.0]
 
   - name: hcledit
     command: bash

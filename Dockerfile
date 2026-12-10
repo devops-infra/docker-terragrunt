@@ -1,4 +1,4 @@
-FROM alpine:3.24.4
+FROM alpine:3.25.0
 
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
@@ -14,10 +14,10 @@ ARG AWS=no
 ARG GCP=no
 
 # Versions of dependencies
-ARG GCP_VERSION=594.0.1
+ARG GCP_VERSION=595.0.0
 ARG TF_VERSION=1.17.3
 ARG OT_VERSION=1.13.11
-ARG TG_VERSION=1.2.3
+ARG TG_VERSION=1.2.4
 
 # Pinned tool versions (override via --build-arg if needed)
 ARG TFLINT_VERSION=0.66.0

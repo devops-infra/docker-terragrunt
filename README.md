@@ -72,15 +72,15 @@ bundled with or not (see second table below).
 
 | Current release full tag version value |
 |:---------------------------------------|
-| `tf-1.17.3-ot-1.13.11-tg-1.2.3`         |
+| `tf-1.17.3-ot-1.13.11-tg-1.2.4`         |
 
 
 | Registry                                                                             | Example full image name                                                       | Image name          | Image version        | Terraform version | OpenTofu version | Terragrunt version |
 |--------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|---------------------|----------------------|-------------------|------------------|--------------------|
-| [Docker Hub](https://hub.docker.com/repository/docker/devopsinfra/docker-terragrunt) | `devopsinfra/docker-terragrunt:tf-1.17.3-tg-1.2.3`                            | `docker-terragrunt` | `tf-1.17.3-tg-1.2.3` | `1.17.3`          | `N/A`            | `1.2.3`            |
-| [Docker Hub](https://hub.docker.com/repository/docker/devopsinfra/docker-terragrunt) | `devopsinfra/docker-terragrunt:ot-1.13.11-tg-1.2.3`                            | `docker-terragrunt` | `ot-1.13.11-tg-1.2.3` | `N/A`             | `1.13.11`         | `1.2.3`            |
-| [GitHub Packages](https://github.com/devops-infra/docker-terragrunt/packages)        | `ghcr.io/devops-infra/docker-terragrunt/docker-terragrunt:tf-1.17.3-tg-1.2.3` | `docker-terragrunt` | `tf-1.17.3-tg-1.2.3` | `1.17.3`          | `N/A`            | `1.2.3`            |
-| [GitHub Packages](https://github.com/devops-infra/docker-terragrunt/packages)        | `ghcr.io/devops-infra/docker-terragrunt/docker-terragrunt:ot-1.13.11-tg-1.2.3` | `docker-terragrunt` | `ot-1.13.11-tg-1.2.3` | `N/A`             | `1.13.11`         | `1.2.3`            |
+| [Docker Hub](https://hub.docker.com/repository/docker/devopsinfra/docker-terragrunt) | `devopsinfra/docker-terragrunt:tf-1.17.3-tg-1.2.4`                            | `docker-terragrunt` | `tf-1.17.3-tg-1.2.4` | `1.17.3`          | `N/A`            | `1.2.4`            |
+| [Docker Hub](https://hub.docker.com/repository/docker/devopsinfra/docker-terragrunt) | `devopsinfra/docker-terragrunt:ot-1.13.11-tg-1.2.4`                            | `docker-terragrunt` | `ot-1.13.11-tg-1.2.4` | `N/A`             | `1.13.11`         | `1.2.4`            |
+| [GitHub Packages](https://github.com/devops-infra/docker-terragrunt/packages)        | `ghcr.io/devops-infra/docker-terragrunt/docker-terragrunt:tf-1.17.3-tg-1.2.4` | `docker-terragrunt` | `tf-1.17.3-tg-1.2.4` | `1.17.3`          | `N/A`            | `1.2.4`            |
+| [GitHub Packages](https://github.com/devops-infra/docker-terragrunt/packages)        | `ghcr.io/devops-infra/docker-terragrunt/docker-terragrunt:ot-1.13.11-tg-1.2.4` | `docker-terragrunt` | `ot-1.13.11-tg-1.2.4` | `N/A`             | `1.13.11`         | `1.2.4`            |
 
 
 # Available flavors
