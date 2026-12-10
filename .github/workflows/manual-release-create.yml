@@ -1,6 +1,16 @@
 name: (M) Release Create
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - Dockerfile*
+      - alpine-packages*.txt
+      - entrypoint.sh
+      - fmt/**
+      - pip/**
+      - Taskfile.terragrunt.yml
+      - Taskfile.variables.yml
   workflow_dispatch:
     inputs:
       version:
@@ -16,6 +26,9 @@ on:
 permissions:
   contents: write
   packages: write
+
+concurrency:
+  group: ${{ github.workflow }}
 
 jobs:
   lint:
@@ -43,6 +56,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     outputs:
       version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -67,12 +81,18 @@ jobs:
             echo "❌ Invalid version format. Use format: tf-1.2.3-ot-1.2.3-tg-1.2.3"
             exit 1
           fi
+          RELEASE=true
           if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
-            echo "❌ Version $VERSION already exists"
-            exit 1
+            if [ "$GITHUB_EVENT_NAME" != push ]; then
+              echo "❌ Version $VERSION already exists"
+              exit 1
+            fi
+            echo "ℹ️ Version $VERSION already released, republishing images without a release"
+            RELEASE=false
           fi
           echo "✅ Version format is valid: $VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
 
   build-and-push:
     name: Build & push
@@ -312,7 +332,7 @@ jobs:
 
   release:
     name: Release
-    if: ${{ !inputs.build-and-push-only }}
+    if: ${{ needs.prepare.outputs.release == 'true' && github.ref == 'refs/heads/master' }}
     runs-on: ubuntu-24.04-arm
     needs: [lint, prepare, build-and-push]
     steps:
