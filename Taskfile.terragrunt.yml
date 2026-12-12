@@ -275,6 +275,9 @@ tasks:
         [ "$anyio_current" = "$anyio_latest" ] || version_tag="$version_tag anyio-$anyio_latest"
         [ "$zipp_current" = "$zipp_latest" ] || version_tag="$version_tag zipp-$zipp_latest"
         [ "$boto3_current" = "$boto3_latest" ] || version_tag="$version_tag boto3-$boto3_latest"
+        if ! git diff --quiet -- Dockerfile && git diff -- Dockerfile | grep -q '^+FROM alpine:'; then
+          version_tag="$version_tag $(sed -n 's/^FROM alpine:/alpine-/p' Dockerfile)"
+        fi
         if ! git diff --quiet -- alpine-packages.txt alpine-packages-nonslim.txt alpine-packages-aws.txt 2>/dev/null; then
           version_tag="$version_tag alpine-packages"
         fi

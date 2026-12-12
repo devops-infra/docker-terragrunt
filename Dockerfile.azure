@@ -58,9 +58,7 @@ RUN targetarch="${TARGETARCH:-}"; \
 
 SHELL ["/bin/ash", "-euxo", "pipefail", "-c"]
 # hadolint ignore=DL3018
-RUN sed -i 's#/alpine/v3\.23/#/alpine/v3.24/#g' /etc/apk/repositories; \
-  apk upgrade --no-cache --available; \
-  xargs -r apk add --no-cache < /tmp/alpine-packages.txt; \
+RUN xargs -r apk add --no-cache < /tmp/alpine-packages.txt; \
   if [ "${SLIM}" = "no" ]; then \
     xargs -r apk add --no-cache < /tmp/alpine-packages-nonslim.txt; \
     pip3 install --no-cache-dir -r /tmp/pip_common_requirements.txt; \

@@ -97,7 +97,7 @@ tasks:
       - git config user.email "github-actions[bot]@users.noreply.github.com"
 
   alpine:update:
-    desc: Update Alpine base image references and VERSION_ID test expectations
+    desc: Update Alpine patch releases and VERSION_ID test expectations
     cmds:
       - |
         set -eu
@@ -117,7 +117,10 @@ tasks:
           exit 0
         fi
 
-        latest_feed="$(curl -fsSL https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml)"
+        # Both Dockerfiles share APK pins. Move to a new Alpine minor with the Azure base.
+        alpine_minor="$(sed -nE 's/^FROM alpine:([0-9]+\.[0-9]+)\.[0-9]+$/\1/p' Dockerfile)"
+        test -n "$alpine_minor"
+        latest_feed="$(curl -fsSL "https://dl-cdn.alpinelinux.org/alpine/v${alpine_minor}/releases/x86_64/latest-releases.yaml")"
         latest_alpine="$(printf '%s\n' "$latest_feed" | awk '/^  version:/ {print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
         if [ -z "$latest_alpine" ]; then
           echo "ERROR: Could not resolve latest Alpine release"
