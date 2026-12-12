@@ -125,6 +125,7 @@ jobs:
           GCP_VERSION=$(sed -nE 's/^ARG GCP_VERSION=([0-9.]+)$/\1/p' Dockerfile | head -1)
           AZ_VERSION=$(sed -nE 's/^ARG AZ_VERSION=([0-9.]+)$/\1/p' Dockerfile.azure | head -1)
           {
+            echo "ALPINE_VERSION=$(cat alpine-version.txt)"
             echo "TF_VERSION=${TF_VERSION}"
             echo "OT_VERSION=${OT_VERSION}"
             echo "TG_VERSION=${TG_VERSION}"
