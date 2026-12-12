@@ -117,55 +117,7 @@ tasks:
         ot_latest=$(curl -LsS https://api.github.com/repos/opentofu/opentofu/releases/latest | jq -r .tag_name | sed 's/^v//')
         tg_latest=$(curl -LsS https://api.github.com/repos/gruntwork-io/terragrunt/releases/latest | jq -r .tag_name | sed 's/^v//')
 
-        base_image="$(awk '
-          toupper($1) == "FROM" {
-            i = 2
-            while (i <= NF && $i ~ /^--/) {
-              i++
-            }
-            if (i <= NF) {
-              image = $i
-            }
-          }
-          END {
-            if (image != "") {
-              print image
-            }
-          }
-        ' Dockerfile)"
-        case "$base_image" in
-          alpine:*)
-            alpine_line="${base_image#alpine:}"
-            alpine_minor="$(printf '%s' "$alpine_line" | awk -F. '{print $1 "." $2}')"
-            alpine_repo="v${alpine_minor}"
-            aws_pkg_version="$(
-              for repo in main community; do
-                curl -LsS "https://dl-cdn.alpinelinux.org/alpine/${alpine_repo}/${repo}/x86_64/APKINDEX.tar.gz" \
-                  | tar -O -zx APKINDEX \
-                  | awk '
-                      BEGIN { RS=""; FS="\n" }
-                      {
-                        p=""; v=""
-                        for (i=1; i<=NF; i++) {
-                          if ($i ~ /^P:/) p=substr($i,3)
-                          if ($i ~ /^V:/) v=substr($i,3)
-                        }
-                        if (p=="aws-cli") print v
-                      }
-                    '
-              done | head -1
-            )"
-            aws_latest="$(printf '%s' "$aws_pkg_version" | sed -E 's/-r[0-9]+$//; s/^([0-9]+\.[0-9]+)\..*$/\1/')"
-            ;;
-          *)
-            aws_latest="$(curl -LsS https://api.github.com/repos/aws/aws-cli/tags | jq -r '.[0].name' | sed -E 's/^v//; s/^([0-9]+\.[0-9]+)\..*$/\1/')"
-            ;;
-        esac
-        if [ -z "$aws_latest" ]; then
-          aws_latest="{{.AWS_VERSION}}"
-        fi
-        aws_current="aws-cli~={{.AWS_VERSION}}"
-        cloudflare_current="$(sed -nE 's/^cloudflare==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
+
         pygithub_current="$(sed -nE 's/^PyGithub==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
         python_hcl2_current="$(sed -nE 's/^python-hcl2==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
         requests_current="$(sed -nE 's/^requests==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
@@ -175,7 +127,6 @@ tasks:
         boto3_current="$(sed -nE 's/^boto3==([^[:space:]#]+).*$/\1/p' pip/aws/requirements.txt)"
         gcp_latest=$(curl -LsS https://cloud.google.com/sdk/docs/downloads-versioned-archives \
           | grep -Eo 'google-cloud-sdk-[0-9.]+' | head -1 | sed 's/google-cloud-sdk-//')
-        az_latest=$(curl -LsS https://api.github.com/repos/devops-infra/docker-azure-cli/releases/latest | jq -r '.tag_name')
         tflint_latest=$(curl -LsS https://api.github.com/repos/terraform-linters/tflint/releases/latest | jq -r .tag_name | sed 's/^v//')
         hcledit_latest=$(curl -LsS https://api.github.com/repos/minamijoyo/hcledit/releases/latest | jq -r .tag_name | sed 's/^v//')
         sops_latest=$(curl -LsS https://api.github.com/repos/getsops/sops/releases/latest | jq -r .tag_name | sed 's/^v//')
@@ -191,9 +142,7 @@ tasks:
         echo "Current Terraform: {{.TF_VERSION}} | Latest: $tf_latest"
         echo "Current Terragrunt: {{.TG_VERSION}} | Latest: $tg_latest"
         echo "Current OpenTofu: {{.OT_VERSION}} | Latest: $ot_latest"
-        echo "Current AWS CLI: {{.AWS_VERSION}} | Latest: $aws_latest"
         echo "Current GCP CLI: {{.GCP_VERSION}} | Latest: $gcp_latest"
-        echo "Current Azure CLI: {{.AZ_VERSION}} | Latest: $az_latest"
         echo "Current TFLint: {{.TFLINT_VERSION}} | Latest: $tflint_latest"
         echo "Current hcledit: {{.HCLEDIT_VERSION}} | Latest: $hcledit_latest"
         echo "Current sops: {{.SOPS_VERSION}} | Latest: $sops_latest"
@@ -239,14 +188,12 @@ tasks:
         set_arg Dockerfile.azure TG_VERSION "$tg_latest"
         set_arg Dockerfile GCP_VERSION "$gcp_latest"
         set_arg Dockerfile.azure GCP_VERSION "$gcp_latest"
-        set_arg Dockerfile.azure AZ_VERSION "$az_latest"
         set_arg Dockerfile TFLINT_VERSION "$tflint_latest"
         set_arg Dockerfile.azure TFLINT_VERSION "$tflint_latest"
         set_arg Dockerfile HCLEDIT_VERSION "$hcledit_latest"
         set_arg Dockerfile.azure HCLEDIT_VERSION "$hcledit_latest"
         set_arg Dockerfile SOPS_VERSION "$sops_latest"
         set_arg Dockerfile.azure SOPS_VERSION "$sops_latest"
-        update_file alpine-packages-aws.txt "$aws_current" "aws-cli~=$aws_latest"
         set_requirement pip/common/requirements.txt cloudflare "$cloudflare_latest"
         set_requirement pip/common/requirements.txt PyGithub "$pygithub_latest"
         set_requirement pip/common/requirements.txt python-hcl2 "$python_hcl2_latest"
@@ -264,9 +211,7 @@ tasks:
         [ "{{.TF_VERSION}}" = "$tf_latest" ] || version_tag="$version_tag tf-$tf_latest"
         [ "{{.TG_VERSION}}" = "$tg_latest" ] || version_tag="$version_tag tg-$tg_latest"
         [ "{{.OT_VERSION}}" = "$ot_latest" ] || version_tag="$version_tag ot-$ot_latest"
-        [ "{{.AWS_VERSION}}" = "$aws_latest" ] || version_tag="$version_tag aws-$aws_latest"
         [ "{{.GCP_VERSION}}" = "$gcp_latest" ] || version_tag="$version_tag gcp-$gcp_latest"
-        [ "{{.AZ_VERSION}}" = "$az_latest" ] || version_tag="$version_tag az-$az_latest"
         [ "$cloudflare_current" = "$cloudflare_latest" ] || version_tag="$version_tag cloudflare-$cloudflare_latest"
         [ "$pygithub_current" = "$pygithub_latest" ] || version_tag="$version_tag pygithub-$pygithub_latest"
         [ "$python_hcl2_current" = "$python_hcl2_latest" ] || version_tag="$version_tag python-hcl2-$python_hcl2_latest"
@@ -275,8 +220,11 @@ tasks:
         [ "$anyio_current" = "$anyio_latest" ] || version_tag="$version_tag anyio-$anyio_latest"
         [ "$zipp_current" = "$zipp_latest" ] || version_tag="$version_tag zipp-$zipp_latest"
         [ "$boto3_current" = "$boto3_latest" ] || version_tag="$version_tag boto3-$boto3_latest"
-        if ! git diff --quiet -- Dockerfile && git diff -- Dockerfile | grep -q '^+FROM alpine:'; then
-          version_tag="$version_tag $(sed -n 's/^FROM alpine:/alpine-/p' Dockerfile)"
+        if ! git diff --quiet -- alpine-version.txt; then
+          version_tag="$version_tag alpine-$(cat alpine-version.txt)"
+        fi
+        if git diff -- Dockerfile.azure | grep -q '^+ARG AZ_VERSION='; then
+          version_tag="$version_tag az-$(sed -n 's/^ARG AZ_VERSION=//p' Dockerfile.azure)"
         fi
         if ! git diff --quiet -- alpine-packages.txt alpine-packages-nonslim.txt alpine-packages-aws.txt 2>/dev/null; then
           version_tag="$version_tag alpine-packages"
@@ -316,7 +264,9 @@ tasks:
           tool_latest='ot-latest'
         fi
 
-        args=()
+        alpine_version="$(cat alpine-version.txt)"
+        printf '%s\n' "$alpine_version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+        args=(--build-arg "ALPINE_VERSION=$alpine_version")
         dockerfile='Dockerfile'
         case "$flavor" in
           slim)

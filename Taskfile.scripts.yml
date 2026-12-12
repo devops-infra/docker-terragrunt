@@ -97,82 +97,48 @@ tasks:
       - git config user.email "github-actions[bot]@users.noreply.github.com"
 
   alpine:update:
-    desc: Update Alpine patch releases and VERSION_ID test expectations
+    desc: Align the shared Alpine pin with the latest published Azure CLI base
     cmds:
       - |
         set -eu
-        if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-          echo "INFO: Not in a git repository; nothing to update"
+        current="$(cat alpine-version.txt)"
+        printf '%s\n' "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+        current_az="$(sed -nE 's/^ARG AZ_VERSION=([0-9.]+)$/\1/p' Dockerfile.azure)"
+        if ! az="$(curl -fsSL https://api.github.com/repos/devops-infra/docker-azure-cli/releases/latest | jq -er '.tag_name | select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))')"; then
+          echo "WARNING: Could not resolve a published Azure CLI release; keeping both base pins"
           exit 0
         fi
 
-        mkdir -p .tmp
-        tracked_files=".tmp/alpine-update-files.txt"
-        relevant_files=".tmp/alpine-update-relevant.txt"
-        git ls-files > "$tracked_files"
-        grep -E '(^|/)(Dockerfile[^/]*|[^/]+\.sh|\.github/workflows/.*\.ya?ml|tests/.*\.ya?ml)$' "$tracked_files" > "$relevant_files" || true
-
-        if [ ! -s "$relevant_files" ]; then
-          echo "INFO: No tracked Alpine-related source files found; nothing to update"
+        if [ "$(printf '%s\n' "$current_az" "$az" | sort -V | tail -1)" != "$az" ]; then
+          echo "WARNING: Latest Azure CLI release is older than the current pin; keeping both base pins"
           exit 0
         fi
 
-        # Both Dockerfiles share APK pins. Move to a new Alpine minor with the Azure base.
-        alpine_minor="$(sed -nE 's/^FROM alpine:([0-9]+\.[0-9]+)\.[0-9]+$/\1/p' Dockerfile)"
-        test -n "$alpine_minor"
-        latest_feed="$(curl -fsSL "https://dl-cdn.alpinelinux.org/alpine/v${alpine_minor}/releases/x86_64/latest-releases.yaml")"
-        latest_alpine="$(printf '%s\n' "$latest_feed" | awk '/^  version:/ {print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
-        if [ -z "$latest_alpine" ]; then
-          echo "ERROR: Could not resolve latest Alpine release"
-          exit 1
-        fi
-        escaped_alpine="$(printf '%s' "$latest_alpine" | sed 's/\./\\\\./g')"
-
-        found_refs=0
-        while IFS= read -r file; do
-          [ -n "$file" ] || continue
-          if grep -Eq 'alpine:[0-9]+\.[0-9]+\.[0-9]+|expectedOutput:[[:space:]]*\[VERSION_ID=[0-9]+(\\?\.[0-9]+){2}\]' "$file"; then
-            found_refs=1
-            break
-          fi
-        done < "$relevant_files"
-
-        if [ "$found_refs" -eq 0 ]; then
-          echo "INFO: No Alpine version references found in tracked source files; nothing to update"
+        image="ghcr.io/devops-infra/docker-azure-cli:$az"
+        if ! release="$(docker run --rm --pull=always --entrypoint cat "$image" /etc/alpine-release)" ||
+          ! printf '%s\n' "$release" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+          echo "WARNING: Waiting for $image to publish a usable Alpine base; keeping both base pins"
           exit 0
         fi
 
-        updated=0
-        while IFS= read -r file; do
-          [ -n "$file" ] || continue
-          before_file=".tmp/alpine-update-before"
-          cp "$file" "$before_file"
-          perl -0pi -e 's/alpine:\d+\.\d+\.\d+/alpine:'"$latest_alpine"'/g' "$file"
-          if printf '%s\n' "$file" | grep -Eq '^tests/.*\.ya?ml$'; then
-            perl -0pi -e 's/expectedOutput:\s*\[VERSION_ID=\d+(?:\\?\.\d+){2}\]/expectedOutput: [VERSION_ID='"$escaped_alpine"']/g' "$file"
+        if [ "$(printf '%s\n' "$current" "$release" | sort -V | tail -1)" != "$release" ] ||
+          ! docker manifest inspect "alpine:$release" >/dev/null; then
+          echo "WARNING: No compatible Alpine upgrade for $image (Alpine $release); keeping both base pins"
+          exit 0
+        fi
+
+        if feed="$(curl -fsSL https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml)"; then
+          latest="$(printf '%s\n' "$feed" | awk '/^  version:/ {print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
+          if [ "$latest" != "$release" ] && [ "$(printf '%s\n' "$latest" "$release" | sort -V | tail -1)" = "$latest" ]; then
+            message="Waiting for a published Azure CLI base with Alpine $latest. Using shared Alpine $release."
+            echo "$message"
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
-          if ! cmp -s "$file" "$before_file"; then
-            echo "UPDATE: Alpine references in $file -> $latest_alpine"
-            updated=1
-          fi
-        done < "$relevant_files"
-        rm -f .tmp/alpine-update-before
-
-        if xargs grep -En 'expectedOutput:[[:space:]]*\[VERSION_ID=[0-9]+\.[0-9]+\.[0-9]+\]' < "$relevant_files" >/dev/null 2>&1; then
-          echo "ERROR: Found unescaped VERSION_ID expectations after update"
-          xargs grep -En 'expectedOutput:[[:space:]]*\[VERSION_ID=[0-9]+\.[0-9]+\.[0-9]+\]' < "$relevant_files" || true
-          exit 1
         fi
-
-        if xargs grep -En 'alpine:[0-9]+\\\.[0-9]+\\\.[0-9]+' < "$relevant_files" >/dev/null 2>&1; then
-          echo "ERROR: Found escaped Alpine image tags after update"
-          xargs grep -En 'alpine:[0-9]+\\\.[0-9]+\\\.[0-9]+' < "$relevant_files" || true
-          exit 1
-        fi
-
-        if [ "$updated" -eq 0 ]; then
-          echo "INFO: Alpine references already up to date"
-        fi
+        printf '%s\n' "$release" > alpine-version.txt
+        perl -pi -e 's/^ARG AZ_VERSION=[0-9.]+$/ARG AZ_VERSION='"$az"'/' Dockerfile.azure
 
   packages:update:
     desc: Update Alpine package pins in alpine-packages*.txt
@@ -196,48 +162,9 @@ tasks:
           exit 0
         fi
 
-        base_image="$(awk '
-          toupper($1) == "FROM" {
-            i = 2
-            while (i <= NF && $i ~ /^--/) {
-              i++
-            }
-            if (i <= NF) {
-              image = $i
-            }
-          }
-          END {
-            if (image != "") {
-              print image
-            }
-          }
-        ' Dockerfile)"
-        if [ -z "$base_image" ]; then
-          echo "INFO: Could not resolve base image; nothing to update"
-          exit 0
-        fi
-
-        case "$base_image" in
-          alpine:*|alpine)
-            :
-            ;;
-          *)
-            echo "INFO: Base image is '$base_image', not Alpine; nothing to update"
-            exit 0
-            ;;
-        esac
-
-        alpine_line="${base_image#alpine:}"
-        if [ "$alpine_line" = "$base_image" ] || [ -z "$alpine_line" ]; then
-          echo "INFO: Could not parse Alpine version from '$base_image'; nothing to update"
-          exit 0
-        fi
-        alpine_minor="$(printf '%s' "$alpine_line" | awk -F. '{print $1 "." $2}')"
-        if ! printf '%s' "$alpine_minor" | grep -Eq '^[0-9]+\.[0-9]+$'; then
-          echo "INFO: Unsupported Alpine version '$alpine_line'; nothing to update"
-          exit 0
-        fi
-        alpine_repo="v${alpine_minor}"
+        alpine_line="$(cat alpine-version.txt)"
+        printf '%s\n' "$alpine_line" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+        alpine_repo="v${alpine_line%.*}"
         arch="x86_64"
 
         normalize_minor() {
