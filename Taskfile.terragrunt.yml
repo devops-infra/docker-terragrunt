@@ -117,7 +117,7 @@ tasks:
         ot_latest=$(curl -LsS https://api.github.com/repos/opentofu/opentofu/releases/latest | jq -r .tag_name | sed 's/^v//')
         tg_latest=$(curl -LsS https://api.github.com/repos/gruntwork-io/terragrunt/releases/latest | jq -r .tag_name | sed 's/^v//')
 
-
+        cloudflare_current="$(sed -nE 's/^cloudflare==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
         pygithub_current="$(sed -nE 's/^PyGithub==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
         python_hcl2_current="$(sed -nE 's/^python-hcl2==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
         requests_current="$(sed -nE 's/^requests==([^[:space:]#]+).*$/\1/p' pip/common/requirements.txt)"
