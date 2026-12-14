@@ -113,6 +113,7 @@ jobs:
       - name: Resolve image versions
         run: |
           {
+            echo "ALPINE_VERSION=$(cat alpine-version.txt)"
             echo "TF_VERSION=$(sed -nE 's/^ARG TF_VERSION=([0-9.]+)$/\1/p' Dockerfile | head -1)"
             echo "OT_VERSION=$(sed -nE 's/^ARG OT_VERSION=([0-9.]+)$/\1/p' Dockerfile | head -1)"
             echo "TG_VERSION=$(sed -nE 's/^ARG TG_VERSION=([0-9.]+)$/\1/p' Dockerfile | head -1)"

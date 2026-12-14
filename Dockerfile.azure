@@ -3,6 +3,7 @@ ARG AZ_VERSION=2.89.1
 FROM ghcr.io/devops-infra/docker-azure-cli:${AZ_VERSION}
 
 ARG AZ_VERSION
+ARG ALPINE_VERSION
 
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 
@@ -58,7 +59,12 @@ RUN targetarch="${TARGETARCH:-}"; \
 
 SHELL ["/bin/ash", "-euxo", "pipefail", "-c"]
 # hadolint ignore=DL3018
-RUN xargs -r apk add --no-cache < /tmp/alpine-packages.txt; \
+RUN expected="${ALPINE_VERSION:?Pass the shared Alpine version as a build argument}"; \
+  actual="$(cat /etc/alpine-release)"; \
+  if [ "$actual" != "$expected" ]; then \
+    echo "Azure base uses Alpine $actual, expected $expected" >&2; exit 1; \
+  fi; \
+  xargs -r apk add --no-cache < /tmp/alpine-packages.txt; \
   if [ "${SLIM}" = "no" ]; then \
     xargs -r apk add --no-cache < /tmp/alpine-packages-nonslim.txt; \
     pip3 install --no-cache-dir -r /tmp/pip_common_requirements.txt; \

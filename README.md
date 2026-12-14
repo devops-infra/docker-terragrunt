@@ -126,6 +126,9 @@ Additionally, tool-variant tests verify:
 - TF image contains the exact Terraform version and does not contain OpenTofu.
 - OT image contains the exact OpenTofu version and does not contain Terraform.
 - Both variants validate exact Terragrunt and flavor-specific tool versions sourced from Dockerfile ARG values.
+- All nine flavors assert the exact Alpine release in `alpine-version.txt`. Task passes the pin to both Dockerfiles.
+  For a direct Docker build, pass `--build-arg "ALPINE_VERSION=$(cat alpine-version.txt)"`.
+  The dependency update task advances the shared pin when a published Azure CLI base and the official Alpine image match.
 
 
 # Usage
