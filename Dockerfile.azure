@@ -1,4 +1,4 @@
-ARG AZ_VERSION=2.90.0
+ARG AZ_VERSION=2.94.1
 
 FROM ghcr.io/devops-infra/docker-azure-cli:${AZ_VERSION}
 
