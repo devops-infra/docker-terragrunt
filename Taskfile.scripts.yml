@@ -115,28 +115,24 @@ tasks:
         fi
 
         image="ghcr.io/devops-infra/docker-azure-cli:$az"
-        if ! release="$(docker run --rm --pull=always --entrypoint cat "$image" /etc/alpine-release)" ||
+        has_platforms() {
+          docker buildx imagetools inspect --raw "$1" |
+            jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | contains(["amd64", "arm64"])' >/dev/null
+        }
+        if ! has_platforms "$image" ||
+          ! release="$(docker run --rm --pull=always --entrypoint cat "$image" /etc/alpine-release)" ||
           ! printf '%s\n' "$release" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
           echo "WARNING: Waiting for $image to publish a usable Alpine base; keeping both base pins"
           exit 0
         fi
 
         if [ "$(printf '%s\n' "$current" "$release" | sort -V | tail -1)" != "$release" ] ||
-          ! docker manifest inspect "alpine:$release" >/dev/null; then
+          ! has_platforms "docker.io/library/alpine:$release"; then
           echo "WARNING: No compatible Alpine upgrade for $image (Alpine $release); keeping both base pins"
           exit 0
         fi
 
-        if feed="$(curl -fsSL https://dl-cdn.alpinelinux.org/alpine/latest-stable/releases/x86_64/latest-releases.yaml)"; then
-          latest="$(printf '%s\n' "$feed" | awk '/^  version:/ {print $2}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)"
-          if [ "$latest" != "$release" ] && [ "$(printf '%s\n' "$latest" "$release" | sort -V | tail -1)" = "$latest" ]; then
-            message="Waiting for a published Azure CLI base with Alpine $latest. Using shared Alpine $release."
-            echo "$message"
-            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-              printf '%s\n' "$message" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-        fi
+        echo "Using Alpine $release from the published Azure CLI $az base"
         printf '%s\n' "$release" > alpine-version.txt
         perl -pi -e 's/^ARG AZ_VERSION=[0-9.]+$/ARG AZ_VERSION='"$az"'/' Dockerfile.azure
 
