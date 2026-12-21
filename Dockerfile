@@ -15,9 +15,9 @@ ARG AWS=no
 ARG GCP=no
 
 # Versions of dependencies
-ARG GCP_VERSION=596.0.0
+ARG GCP_VERSION=596.0.1
 ARG TF_VERSION=1.17.3
-ARG OT_VERSION=1.13.11
+ARG OT_VERSION=1.13.12
 ARG TG_VERSION=1.2.4
 
 # Pinned tool versions (override via --build-arg if needed)
